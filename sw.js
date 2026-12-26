@@ -1,0 +1,21 @@
+// 카달로그 앱 서비스 워커. 저장하는 것은 화면 파일과 암호화된 자료뿐이다(열쇠·주소는 저장하지 않는다).
+const VER='5cdda1b35d',SHELL='cat-shell-v1',DATA='cat-data-v1',MAX=700;
+const SCOPE=new URL(self.registration.scope).pathname;
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('cat-')&&k!==SHELL&&k!==DATA)await caches.delete(k);await self.clients.claim()})()));
+let puts=0;
+async function trim(){if(++puts%25)return;const c=await caches.open(DATA),ks=await c.keys();for(let i=0;i<ks.length-MAX;i++)await c.delete(ks[i])}
+async function cacheFirst(req,key){
+ const c=await caches.open(DATA),m=await c.match(key);if(m)return m;
+ const r=await fetch(req);if(r.ok)c.put(key,r.clone()).then(trim).catch(()=>{});return r}
+async function netFirst(req,key,rel){
+ const c=await caches.open(SHELL);
+ const net=(async()=>{const r=await fetch(req);if(r.ok)await c.put(key,r.clone()).catch(()=>{});else if(r.status===404&&rel.startsWith('k/'))await c.delete(key);return r})();
+ const slow=new Promise(res=>setTimeout(async()=>res(await c.match(key)),6000));   // 인터넷이 아주 느리면 저장해 둔 것으로
+ try{const first=await Promise.race([net,slow]);if(first)return first;return await net}
+ catch(e){const m=await c.match(key);if(m)return m;throw e}}
+self.addEventListener('fetch',e=>{
+ const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
+ if(u.origin!==location.origin||!u.pathname.startsWith(SCOPE))return;
+ const rel=u.pathname.slice(SCOPE.length),key=u.origin+u.pathname;   // 주소 뒤 # 부분(열쇠)은 저장 이름에 넣지 않는다
+ e.respondWith(rel.startsWith('d/')?cacheFirst(req,key):netFirst(req,key,rel))});
