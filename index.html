@@ -103,22 +103,26 @@ body.v #view{display:flex}
 #pggrid button{height:50px;border-radius:10px;background:var(--gray-btn);color:var(--ink);font-size:18px}
 #pggrid button.on{background:var(--navy-btn);color:var(--on-navy)}
 #pggrid button.sp{box-shadow:inset 0 0 0 3px var(--yellow-on)}
-#toast{position:fixed;left:50%;bottom:calc(76px + max(8px,var(--sb)));transform:translateX(-50%);background:var(--toast);color:var(--toast-ink);padding:12px 18px;border-radius:12px;font-size:16px;z-index:8;max-width:86%;text-align:center}
+#toast{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(76px + max(8px,var(--sb)));background:var(--toast);color:var(--toast-ink);padding:12px 18px;border-radius:12px;font-size:16px;z-index:8;max-width:86%;text-align:center;word-break:keep-all}
 @media(min-width:1000px){
  #nav{flex:0 0 400px;border-right:1px solid var(--edge)}
  body.v #nav{display:flex}
- #view{display:flex}
+ /* 기종 이름과 판 단추를 한 줄에 놓아 쪽 볼 자리를 키운다(판 단추는 줄의 56%까지, 넘치면 그 안에서 옆으로 민다) */
+ #view,body.v #view{display:grid;grid-template-columns:minmax(0,1fr) fit-content(56%);grid-template-rows:auto minmax(0,1fr) auto}
  #vempty{display:flex}
  body.v #vempty{display:none}
  #vback{display:none}
- #vtop{padding:10px 16px}
- #veds{padding:0 16px 10px}
+ #vtop{grid-area:1/1;min-width:0;padding:8px 10px 8px 16px}
+ #veds{grid-area:1/2;padding:0 16px 0 0;align-items:center}
+ #stage{grid-area:2/1/3/3}
+ #vbar{grid-area:3/1/4/3}
  #vname{font-size:22px}
  #vsub{font-size:14px}
  #vbar{gap:10px}
  #vbar button{padding:0 16px;font-size:16.5px}
  #vbar #bnum{min-width:84px}
- #pg{cursor:grab}
+ #pg{cursor:zoom-in}
+ #stage.zm #pg{cursor:grab}
  #pgsel{align-items:center}
  #pgbox{border-radius:16px;max-width:520px}
  #list::-webkit-scrollbar,#stage::-webkit-scrollbar{width:12px;height:12px}
@@ -152,7 +156,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='1e0203ec8e',RT=document.documentElement,ISA=navigator.standalone===true;
+const VER='082ca32569',RT=document.documentElement,ISA=navigator.standalone===true;
 if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -344,22 +348,27 @@ function showView(){
  favBtn();
  const box=$('veds');box.textContent='';box.hidden=false;   // 판이 하나뿐이어도 같은 자리에 보인다
  edLabels(m).forEach((l,i)=>{const b=E('button','edc'+(i===ed?' on':''),l);b.type='button';b.onclick=()=>{if(i!==V.ed)go({maker:S.maker,view:{id:m.id,ed:i,p:m.e[i][1]}},true)};box.append(b)});
+ edSee();
  const pg=$('pg');pg.classList.remove('ok');pg.removeAttribute('src');shf=null;
  loadPage(true)}
+function edSee(){const box=$('veds'),eo=box.querySelector('.on');if(eo&&box.clientWidth)box.scrollLeft+=eo.getBoundingClientRect().left-box.getBoundingClientRect().left-(box.clientWidth-eo.offsetWidth)/2}   // 고른 판 단추가 줄 밖에 있지 않게 가운데로(가로로만 민다)
 function target(k){const m=V.m;if(m.e[V.ed][k])return{ed:V.ed,p:m.e[V.ed][k]};for(let i=0;i<m.e.length;i++)if(m.e[i][k])return{ed:i,p:m.e[i][k]};return null}
 function marks(){for(const[id,k]of[['bspec',2]]){const b=$(id),t=target(k);b.classList.toggle('off',!t);b.setAttribute('aria-disabled',t?'false':'true');b.classList.toggle('cur',!!t&&t.ed===V.ed&&t.p===V.p)}}
 function goT(k){if(!V)return;const t=target(k);if(!t){toast('이 카탈로그에는 이 기종 사양표가 없습니다');return}
  if(t.ed!==V.ed){const c=IDX.cats[V.m.e[t.ed][0]];go({maker:S.maker,view:{id:V.m.id,ed:t.ed,p:t.p}},true);toast((c.y?c.y+'년판 ':'다른 판 ')+'사양표입니다')}else jump(t.p)}
-// 쪽 크기. 휴대폰: 처음 열 때와 쪽을 넘길 때 한 쪽이 통째로 보이게 폭과 높이 중 작은 쪽에 맞춘다(확대 1 = 통째 맞춤). 통째로 넣으면 폭이 볼 자리의 FIT 보다 좁아질 때
-// (폰을 가로로 눕혔을 때, 아주 긴 쪽)는 글씨가 너무 작아지니 폭에 맞추고 아래로 밀어 본다. 컴퓨터: 읽기 좋은 폭으로 두고 아래로 굴린다(끝에서 다음 쪽).
+// 쪽 크기. 휴대폰도 컴퓨터도 처음 열 때와 쪽을 넘길 때 한 쪽이 통째로 보이게 폭과 높이 중 작은 쪽에 맞춘다(확대 1 = 통째 맞춤).
+// 휴대폰: 통째로 넣으면 폭이 볼 자리의 FIT 보다 좁아질 때(폰을 가로로 눕혔을 때)는 글씨가 너무 작아지니 폭에 맞추고 아래로 밀어 본다.
+// 컴퓨터: 언제나 통째로 맞춘다(가장자리 8px 띄움). 크게 볼 때는 두 번 누르거나 Ctrl+휠·+ 로 키우고, 쪽을 넘기면 다시 통째로 돌아온다.
 const FIT=.62;
 function layout(){
- const v=V;if(!v)return;const st=$('stage'),pg=$('pg'),d=v.c.p[v.p-1],sw=st.clientWidth,sh=st.clientHeight;if(!sw||!sh)return;
+ const v=V;if(!v)return;const st=$('stage'),pg=$('pg'),d=v.c.p[v.p-1],pc=isPC(),sw=pc?st.offsetWidth:st.clientWidth,sh=pc?st.offsetHeight:st.clientHeight;if(!sw||!sh)return;   // 컴퓨터는 키우면 스크롤 막대가 자리를 먹으니 바깥 크기로 잰다(배율 1 의 크기가 흔들리지 않게)
  let bw=sw,zf=1;
- if(isPC())bw=Math.max(280,Math.min(sw-28,Math.max(1080,(sh-20)*d[0]/d[1])));
+ if(pc){bw=Math.max(160,Math.floor(Math.min(sw-16,(sh-16)*d[0]/d[1])));zf=Math.max(1,1080/bw)}
  else{const fw=Math.floor(sh*d[0]/d[1]);if(fw<sw&&fw>=sw*FIT)bw=fw;zf=sw/bw}
  v.zmax=Math.max(3*zf,Math.min(8,d[0]*2/bw));if(v.z>v.zmax)v.z=v.zmax;if(v.z<1)v.z=1;
- const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.floor(w*d[1]/d[0]+.01)+'px'}
+ const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.floor(w*d[1]/d[0]+.01)+'px';st.classList.toggle('zm',v.z>1.02)}
+// 마우스로 두 번 눌러 크게 볼 때의 배율: 볼 자리 폭을 채우는 만큼(세로로 긴 쪽은 아래로만 굴리면 다 읽힌다). 그게 1.5배가 안 되면(가로로 긴 쪽, 좁은 창) 2배
+function bigZ(){const st=$('stage'),w=$('pg').offsetWidth/(V.z||1),f=w?(st.offsetWidth-14)/w:2;return f>=1.5?Math.min(f,3):2}
 function zoomAt(z,fx,fy,cx,cy){
  if(!V)return;const st=$('stage'),pg=$('pg');V.z=Math.max(1,Math.min(V.zmax,z));layout();
  const sr=st.getBoundingClientRect(),w=pg.offsetWidth,h=pg.offsetHeight;
@@ -379,7 +388,7 @@ async function loadPage(reset,bottom){
  try{
   const url=await blobUrl(v.cid,v.c,p,d[2]?'s':'l');await ready(url);
   if(my!==seq)return;clearTimeout(slow);
-  if(reset&&!isPC())v.z=1;
+  if(reset)v.z=1;
   pg.src=url;layout();
   st.scrollTop=bottom?st.scrollHeight:0;st.scrollLeft=Math.max(0,(st.scrollWidth-st.clientWidth)/2);
   pg.classList.add('ok');ld.hidden=true;
@@ -444,27 +453,47 @@ function bindView(){
  pg.addEventListener('error',()=>{if(pg.getAttribute('src')){pg.classList.remove('ok');const ld=$('load');ld.textContent='이 기기에서는 그림을 열 수 없습니다';ld.hidden=false}});
  pg.addEventListener('dragstart',e=>e.preventDefault());
 
- // 휠: 쪽 안을 내리다가 끝에서 새로 굴리면 다음 쪽. Ctrl+휠(트랙패드 벌리기)은 확대
- let wLast=0,wEdge=false,wLock=0;
+ // 휠. 쪽이 볼 자리에 다 들어와 있을 때(통째 보기)는 한 번 굴리면 한 쪽만 넘긴다. 트랙패드는 손을 뗀 뒤에도 관성으로 계속 들어오므로 한 동작에 한 번만 넘기고,
+ // 쉬었다가(0.17초) 다시 굴리거나, 잦아들던 세기가 다시 뚜렷이 커지거나(넘긴 지 0.45초 뒤), 방향이 바뀔 때만 새 동작으로 본다. 마우스 휠은 한 칸씩 끊어 굴리면 칸마다 한 쪽.
+ // 쉰 시간은 화면이 잠깐 멈춰 휠 신호가 밀려 들어올 때 속지 않게 신호가 생긴 시각(timeStamp)과 받은 시각 중 짧은 쪽으로 잰다.
+ // 키워서 쪽이 넘칠 때는 그냥 굴리고 끝에서도 넘기지 않는다(끝까지 밀어 본다). 좁은 창에서 폭 맞춤이라 처음부터 아래로 넘치는 쪽은 굴리다가 끝에서 새로 굴리면 다음 쪽.
+ // Ctrl+휠(트랙패드 벌리기)은 확대
+ let wLast=0,wTs=0,wEdge=false,wLock=0,wDone=false,wTurn=0,wPeak=0,wLow=0,wSum=0,wDir=0;
  st.addEventListener('wheel',e=>{
   if(!V)return;
   if(e.ctrlKey||e.metaKey){e.preventDefault();const k=Math.abs(e.deltaY)<40&&!e.deltaMode?.012:e.deltaMode?.07:.0022;zoomTo(V.z*Math.exp(-e.deltaY*k),e.clientX,e.clientY);return}
-  if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
-  const now=performance.now(),dy=e.deltaY,bot=st.scrollTop+st.clientHeight>=st.scrollHeight-2,top=st.scrollTop<=1;
-  if(now-wLast>220)wEdge=dy>0?bot:top;wLast=now;
-  if(wEdge&&now>wLock&&Math.abs(dy)>=3&&(dy>0?bot:top)){e.preventDefault();wEdge=false;wLock=now+350;turn(dy>0?1:-1,dy<0)}
+  const now=performance.now(),ts=e.timeStamp>0&&e.timeStamp<now+1000?e.timeStamp:now,gap=Math.min(now-wLast,ts-wTs);wTs=ts;
+  if(st.scrollHeight>st.clientHeight+2||st.scrollWidth>st.clientWidth+2){
+   if(V.z>1.02){wLast=now;wDone=true;wTurn=now;wPeak=wLow=0;wDir=e.deltaY;return}
+   if(wDone&&gap<=170&&now-wTurn<1500){e.preventDefault();wLast=now;return}   // 방금 쪽을 넘긴 그 동작의 관성으로 새 쪽이 밀려 내려가지 않게
+   if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+   const dy=e.deltaY,bot=st.scrollTop+st.clientHeight>=st.scrollHeight-2,top=st.scrollTop<=1;
+   if(gap>220)wEdge=dy>0?bot:top;wLast=now;
+   if(wEdge&&now>wLock&&Math.abs(dy)>=3&&(dy>0?bot:top)){e.preventDefault();wEdge=false;wLock=now+350;wDone=true;wTurn=now;wPeak=wLow=Math.abs(dy);wDir=dy;turn(dy>0?1:-1,dy<0)}
+   return}
+  e.preventDefault();wLast=now;
+  const ver=Math.abs(e.deltaY)>=Math.abs(e.deltaX),a=(ver?e.deltaY:e.deltaX)*(e.deltaMode?40:1),mag=Math.abs(a);if(!mag)return;   // 옆으로 미는 것도 쪽 넘김(왼쪽으로 밀면 다음 쪽, 폰과 같다)
+  if(wDone){
+   if(mag>wPeak)wPeak=wLow=mag;else if(mag<wLow)wLow=mag;
+   const t=now-wTurn;
+   if(!(gap>170||(t>450&&wLow<=wPeak*.5&&mag>=Math.max(24,wLow*3))||(t>200&&mag>=8&&(a>0)!==(wDir>0))))return;
+   wDone=false;wSum=0}
+  else if(gap>170)wSum=0;
+  wSum+=a;if(mag<3.5&&(Math.abs(wSum)<12||now-wTurn<900))return;   // 살짝 닿은 것은 넘기지 않는다(마우스 휠 한 칸은 4 안팎이라 바로 넘어간다)
+  wDone=true;wTurn=now;wPeak=wLow=mag;wDir=a;wSum=0;wEdge=false;turn(a>0?1:-1,ver&&a<0)
  },{passive:false});
+ $('veds').addEventListener('wheel',e=>{const b=e.currentTarget;if(b.scrollWidth<=b.clientWidth+1||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();b.scrollLeft+=e.deltaY*(e.deltaMode?40:1)},{passive:false});   // 판 단추가 줄을 넘칠 때 마우스 휠로도 옆으로 민다
 
- // 마우스로 끌어 옮기기, 두 번 누르면 확대
+ // 마우스: 키웠을 때 끌어 옮기기, 두 번 누르면 크게(다시 두 번 누르면 통째로)
  let drag=null,lastTouch=0;
- st.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!V||e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,l:st.scrollLeft,t:st.scrollTop,id:e.pointerId,mv:false}});
+ st.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!V||e.target.closest('button'))return;if(st.scrollWidth<=st.clientWidth+2&&st.scrollHeight<=st.clientHeight+2)return;drag={x:e.clientX,y:e.clientY,l:st.scrollLeft,t:st.scrollTop,id:e.pointerId,mv:false}});
  st.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!drag.mv){if(Math.abs(dx)+Math.abs(dy)<4)return;drag.mv=true;try{st.setPointerCapture(e.pointerId)}catch(_){}pg.style.cursor='grabbing'}
   st.scrollLeft=drag.l-dx;st.scrollTop=drag.t-dy});
  const up=e=>{if(drag&&e.pointerId===drag.id){drag=null;pg.style.cursor=''}};
  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
- st.addEventListener('dblclick',e=>{if(!V||e.target.closest('button')||performance.now()-lastTouch<800)return;zoomTo(V.z>1.05?1:2,e.clientX,e.clientY)});
+ st.addEventListener('dblclick',e=>{if(!V||e.target.closest('button')||performance.now()-lastTouch<800)return;zoomTo(V.z>1.05?1:bigZ(),e.clientX,e.clientY)});
 
  // 손가락: 두 손가락 벌려 확대, 두 번 톡 치면 확대/원래대로, 확대 안 했을 때 옆으로 밀면 쪽 넘김
  let tp=null,sw=null,lastTap=null,raf=0,pend=null;
@@ -514,7 +543,7 @@ function bindView(){
    case'+':case'=':zoomTo(V.z*1.25);break;case'-':case'_':zoomTo(V.z/1.25);break;
    default:ok=false}
   if(ok)e.preventDefault()});
- let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view)layout()},80)});
+ let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view){layout();edSee()}},80)});
  // 볼 자리 크기가 바뀌면(아이폰이 화면을 뒤늦게 끝까지 줄 때, 폰을 돌릴 때, 판 고르는 줄이 생길 때) 쪽을 다시 맞춘다. 스크롤 막대가 생겼다 없어지는 것에는 반응하지 않게 바깥 크기로 견준다
  if(window.ResizeObserver){let bx='',rf=0;new ResizeObserver(()=>{const k=st.offsetWidth+'x'+st.offsetHeight;if(k===bx)return;bx=k;cancelAnimationFrame(rf);rf=requestAnimationFrame(()=>{if(V&&S.view)layout()})}).observe(st)}
 }
