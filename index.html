@@ -142,6 +142,21 @@ body.v #view{display:flex}
  #list::-webkit-scrollbar-thumb{background-color:var(--scroll);background-clip:padding-box;border:3px solid transparent;border-radius:6px}
  #stage::-webkit-scrollbar-thumb{background-color:var(--stage-scroll);background-clip:padding-box;border:3px solid transparent;border-radius:6px}
 }
+/* 가로로 눕힌 폰(과 높이가 낮은 창): 쪽 볼 자리가 낮으니 판 단추를 이름 줄에 합치고(컴퓨터 화면과 같은 배치) 위아래 막대를 얇게 한다 */
+@media (orientation:landscape) and (max-height:500px) and (max-width:999px){
+ body.v #view{display:grid;grid-template-columns:minmax(0,1fr) fit-content(48%);grid-template-rows:auto minmax(0,1fr) auto}
+ #vtop{grid-area:1/1;min-width:0;padding:calc(5px + var(--top)) 8px 5px 10px}
+ #veds{grid-area:1/2;padding:var(--top) 10px 0 0;align-items:center}
+ #stage{grid-area:2/1/3/3}
+ #vbar{grid-area:3/1/4/3;padding:5px 6px max(5px,var(--sb))}
+ #vt{flex-direction:row;align-items:baseline;gap:8px}
+ #vname{flex:0 0 auto;max-width:100%}
+ #vsub{flex:1 1 0;min-width:0}
+ #vtop .tb{height:36px}
+ .edc{height:34px}
+ #vbar button{height:36px}
+ #vbar #bprev,#vbar #bnext{font-size:24px}
+}
 @media(max-width:374px){ #vbar{gap:4px;padding-left:4px;padding-right:4px} #vbar button{padding:0 6px;font-size:15px;min-width:42px} #vbar #bnum{min-width:62px} .tb{padding:0 10px} .md .mn{font-size:17px} }
 </style>
 </head>
@@ -170,7 +185,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='30fbc8d278',RT=document.documentElement,ISA=navigator.standalone===true;
+const VER='9a711a9762',RT=document.documentElement,ISA=navigator.standalone===true;
 if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -183,7 +198,7 @@ const hmac=async(raw,d)=>new Uint8Array(await crypto.subtle.sign('HMAC',await hk
 const akey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
 const unseal=(k,buf)=>{const u=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k,u.subarray(12))};
 const isPC=()=>matchMedia('(min-width:1000px)').matches;
-let K_ENC,K_NAME,IDX,M=[],byId=new Map(),KO=[];
+let K_ENC,K_NAME,IDX,M=[],byId=new Map(),KO=[];const WARM=[];
 const nameOf=async s=>hex(await crypto.subtle.sign('HMAC',K_NAME,te.encode(s))).slice(0,24);
 let tT=0;const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},ms||2600)};
 
@@ -225,17 +240,18 @@ document.addEventListener('visibilitychange',newer);
 // ---------- 열쇠 확인 ----------
 const MSG={nokey:'받으신 주소(열쇠가 든 주소)로 열어 주세요. 이 주소만으로는 볼 수 없습니다.',revoked:'이 열쇠는 더 이상 쓸 수 없습니다. 새 주소를 받아 다시 열어 주세요.',offline:'불러오지 못했습니다. 인터넷(와이파이·데이터)을 확인하고 다시 열어 주세요.',old:'이 기기의 브라우저가 오래되어 열 수 없습니다. 크롬이나 사파리 최신판으로 열어 주세요.'};
 function gate(k){$('app').hidden=true;$('gate').hidden=false;$('gmsg').textContent=MSG[k]||k;const b=$('gre');b.hidden=k!=='offline';b.onclick=()=>location.reload()}
-async function wipe(){try{for(const k of Object.keys(localStorage))if(k.startsWith('cat.'))localStorage.removeItem(k)}catch(e){}try{for(const k of await caches.keys())if(k.startsWith('cat-'))await caches.delete(k)}catch(e){}}
+// 열쇠가 끊겼을 때: 저장된 열쇠와 받아 둔 자료만 지운다. 즐겨찾기·최근 본 기종은 남긴다(올리는 도중에 열쇠 파일이 잠깐 안 보인 것일 수도 있다)
+async function wipe(){LS.del('cat.key');try{for(const k of await caches.keys())if(k.startsWith('cat-'))await caches.delete(k)}catch(e){}}
 async function tryKey(key){
  let PK;try{PK=b64u(key);if(PK.length!==32)return'bad'}catch(e){return'bad'}
  const pid=hex(await hmac(PK,'catalog-id-v1')).slice(0,24);let r;
  try{r=await fetch('k/'+pid+'.bin',{cache:'no-cache'})}catch(e){return'offline'}
  if(r.status===404)return'revoked';if(!r.ok)return'offline';
- try{return new Uint8Array(await unseal(await akey(await hmac(PK,'catalog-wrap-v1')),await r.arrayBuffer()))}catch(e){return'revoked'}
+ try{const ck=new Uint8Array(await unseal(await akey(await hmac(PK,'catalog-wrap-v1')),await r.arrayBuffer()));WARM.push('k/'+pid+'.bin');return ck}catch(e){return'revoked'}
 }
 async function boot(){
  if(!(window.crypto&&crypto.subtle&&window.fetch))return gate('old');
- try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+ let noCtl=false;try{if('serviceWorker' in navigator){noCtl=!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
  const inUrl=(location.hash.match(/[#&]k=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/)||[])[1]||'',saved=LS.get('cat.key','');
  const cands=[...new Set([inUrl,saved].filter(Boolean))];if(!cands.length)return gate('nokey');
  let CK=null,key='',why='nokey';
@@ -245,9 +261,11 @@ async function boot(){
  try{history.replaceState(RES?history.state:{maker:null,view:null},'',location.pathname+location.search+'#k='+key)}catch(e){}
  try{
   K_ENC=await akey(await hmac(CK,'catalog-enc-v1'));K_NAME=await hkey(await hmac(CK,'catalog-name-v1'));
-  const r=await fetch('i/'+await nameOf('index')+'.bin',{cache:'no-cache'});if(!r.ok)throw 0;
+  const iu='i/'+await nameOf('index')+'.bin',r=await fetch(iu,{cache:'no-cache'});if(!r.ok)throw 0;WARM.push(iu);
   IDX=JSON.parse(new TextDecoder().decode(await unseal(K_ENC,await r.arrayBuffer())));
  }catch(e){return gate('offline')}
+ // 처음 연 때는 서비스 워커가 화면을 맡기 전에 열쇠·목록 파일을 받아서 저장이 안 된다. 워커가 맡으면 한 번 더 받아 저장해 둔다(그 직후 인터넷이 끊겨도 다음에 열리게)
+ if(noCtl)try{const sw=navigator.serviceWorker,run=()=>{for(const u of WARM)fetch(u,{cache:'no-cache'}).catch(()=>{})};if(sw.controller)run();else sw.addEventListener('controllerchange',run,{once:true})}catch(e){}
  start();
 }
 
@@ -285,8 +303,9 @@ function search(raw,sub){
  let near=[];
  // 메이커 이름을 붙여 쓴 경우('화천선반', '두산푸마2600'): 메이커 이름 뒤를 띄운 것으로 다시 찾는다.
  if(!res.length){const j=norm(toks.join(''));out:for(const k of IDX.makers)for(const h of k.hx)if(h.length>1&&/[가-힣]/.test(h)&&j.length>h.length&&j.startsWith(h)){const r=search(h+' '+j.slice(h.length),true);if(r&&r.models.length){for(const m of r.models)res.push([0,m]);break out}}}
- if(!res.length){const cs=[...toks.join('')],seen=new Set(),put=(ms,n)=>{for(const m of ms){if(n<=0)break;if(!seen.has(m.id)){seen.add(m.id);near.push(m);n--}}};
-  for(let n=cs.length-1;n>=2;n--){const r=search(cs.slice(0,n).join(''),true);if(r&&r.models.length){put(r.models,8);break}}
+ //   낱자음·모음이 섞인 글(ㅁㄴㅇㄹ)은 자판을 잘못 놓고 친 것으로 보고 영문으로 바꿔서 줄인다. 남은 글자가 2자뿐이면 이름이 그 글자로 시작하는 기종만(뜻 없는 글에 아무 기종이나 뜨지 않게).
+ if(!res.length){const j0=toks.join(''),cs=[...(/[ㄱ-ㅎㅏ-ㅣ]/.test(j0)?ko2en(j0):j0)],seen=new Set(),put=(ms,n)=>{for(const m of ms){if(n<=0)break;if(!seen.has(m.id)){seen.add(m.id);near.push(m);n--}}};
+  for(let n=cs.length-1;n>=2;n--){const p=cs.slice(0,n).join(''),k=norm(p).length;if(k<2)break;const r=search(p,true);let ms=r?r.models:[];if(k===2){const qv=qvars(p);ms=ms.filter(m=>qv.some(q=>m.h[0].startsWith(q)))}if(ms.length){put(ms,8);break}}
   if(toks.length>1||/[^\d\s]/.test(raw))for(const t of raw.match(/\d{3,}/g)||[]){const r=search(t,true);if(r)put(r.models,4)}}
  return{models:res.map(x=>x[1]),makers:mk,near}}
 const cmp=(a,b)=>a.n.localeCompare(b.n,'en',{numeric:true});
@@ -362,10 +381,12 @@ function showView(){
  favBtn();
  const box=$('veds');box.textContent='';box.hidden=false;   // 판이 하나뿐이어도 같은 자리에 보인다
  edLabels(m).forEach((l,i)=>{const b=E('button','edc'+(i===ed?' on':''),l);b.type='button';b.onclick=()=>{if(i!==V.ed)go({maker:S.maker,view:{id:m.id,ed:i,p:m.e[i][1]}},true)};box.append(b)});
- edSee();
+ edSee();nameFit();
  const pg=$('pg');pg.classList.remove('ok');pg.removeAttribute('src');shf=null;
  loadPage(true)}
 function edSee(){const box=$('veds'),eo=box.querySelector('.on');if(eo&&box.clientWidth)box.scrollLeft+=eo.getBoundingClientRect().left-box.getBoundingClientRect().left-(box.clientWidth-eo.offsetWidth)/2}   // 고른 판 단추가 줄 밖에 있지 않게 가운데로(가로로만 민다)
+// 기종 이름이 줄에 다 안 들어가면(좁은 폰의 긴 이름) 말줄임 대신 글자를 15px 까지 한 단계씩 줄인다
+function nameFit(){const n=$('vname');n.style.fontSize='';if(!n.clientWidth)return;let f=parseFloat(getComputedStyle(n).fontSize)||19;while(f>15&&n.scrollWidth>n.clientWidth){f-=1;n.style.fontSize=f+'px'}}
 function target(k){const m=V.m;if(m.e[V.ed][k])return{ed:V.ed,p:m.e[V.ed][k]};for(let i=0;i<m.e.length;i++)if(m.e[i][k])return{ed:i,p:m.e[i][k]};return null}
 function marks(){for(const[id,k]of[['bspec',2]]){const b=$(id),t=target(k);b.classList.toggle('off',!t);b.setAttribute('aria-disabled',t?'false':'true');b.classList.toggle('cur',!!t&&t.ed===V.ed&&t.p===V.p)}}
 function goT(k){if(!V)return;const t=target(k);if(!t){toast('이 카탈로그에는 이 기종 사양표가 없습니다');return}
@@ -573,7 +594,7 @@ function bindView(){
    case'+':case'=':zStep(1);break;case'-':case'_':zStep(-1);break;
    default:ok=false}
   if(ok)e.preventDefault()});
- let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view){layout();edSee()}},80)});
+ let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view){layout();edSee();nameFit()}},80)});
  // 볼 자리 크기가 바뀌면(아이폰이 화면을 뒤늦게 끝까지 줄 때, 폰을 돌릴 때, 판 고르는 줄이 생길 때) 쪽을 다시 맞춘다. 스크롤 막대가 생겼다 없어지는 것에는 반응하지 않게 바깥 크기로 견준다
  if(window.ResizeObserver){let bx='',rf=0;new ResizeObserver(()=>{const k=st.offsetWidth+'x'+st.offsetHeight;if(k===bx)return;bx=k;cancelAnimationFrame(rf);rf=requestAnimationFrame(()=>{if(V&&S.view)layout()})}).observe(st)}
 }
@@ -617,7 +638,7 @@ function start(){
  hb.onclick=()=>{if(Date.now()-hx<1200)return;q.value='';if(S.maker)go({maker:null,view:S.view});else{qHist();paintNav();$('list').scrollTop=0}};
  if(RES){const rv=RES.view,m=rv&&byId.get(rv.id);S={maker:IDX.makers.some(k=>k.id===RES.maker)?RES.maker:null,view:m?{id:m.id,ed:rv.ed|0,p:rv.p|0}:null};q.value=typeof RES.q==='string'?RES.q:'';try{history.replaceState(hs(),'')}catch(e){}RES=null}   // 새 판으로 바뀌며 새로 열린 경우: 보던 자리로
  fitScreen();bindView();setBtns();paint();
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>zFit(true)).catch(()=>{});   // 글꼴이 늦게 뜨면 단추 폭이 달라지니 한 번 더 잰다
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{zFit(true);if(V)nameFit()}).catch(()=>{});   // 글꼴이 늦게 뜨면 단추 폭이 달라지니 한 번 더 잰다
 }
 boot();
 })();
