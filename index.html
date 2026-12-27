@@ -17,12 +17,15 @@
 /* 색은 매물앱과 같은 이름, 같은 값의 변수로만 쓴다(기준: integrations/deal-board/dark-colors.md). 기기 설정을 따라 밝은 화면과 어두운 화면이 저절로 바뀐다(켜는 단추 없음).
    색을 새로 쓸 때는 값을 바로 적지 말고 변수를 만들어 두 값(밝음, 어두움)을 다 정한다. 카탈로그 쪽 그림은 어둡게 하지 않는다(filter, opacity 를 쓰지 않는다).
    --top: 아이폰 홈 화면 앱의 시계 줄 자리(매물앱과 같은 계산). 머리띠가 그만큼 내려온다. 안드로이드, 컴퓨터, 사파리 탭에서는 0 이다.
+   --sb: 맨 아래 홈 막대 자리(아래 여백은 env 를 바로 쓰지 말고 이 변수로). 아이폰 홈 화면 앱이 화면을 짧게 받았을 때는 스크립트(fitScreen)가 줄여 준다.
+   html.tall: 아이폰 홈 화면 앱에서만 붙는다. iOS 26~27 이 화면 높이를 시계 줄만큼 짧게 주는데(맨 아래에 못 쓰는 띠가 남는다) 문서가 화면만큼 길면 끝까지 준다. 일반 탭·안드로이드·컴퓨터에는 붙지 않는다.
    메이커가 달라도 화면은 하나다. 단추를 메이커별로 만들지 않는다. 빠른 이동 단추는 사양표 하나만 둔다(외형도처럼 일부 카탈로그에서만 되는 단추는 두지 않는다). 사양표 쪽이 없는 카탈로그에서도 단추는 없애지 않고 흐리게 둔다(자리가 바뀌지 않게). */
-:root{color-scheme:light dark;--bg:#f3f4f6;--card:#fff;--card-ring:none;--tap:#eef2f7;--ours:#e3edf9;--field:#fff;--ink:#111827;--ink2:#374151;--sub:#4b5563;--hint:#5b6472;--title:#12304f;--line:#e5e7eb;--edge:#cfd4db;--field-line:#cbd5e1;--frame:#12304f;--navy:#12304f;--navy2:#1e4a75;--navy-btn:#12304f;--on-navy:#fff;--on-navy-sub:#cfe0f2;--yellow:#ffd43b;--yellow-on:#f2c200;--on-yellow:#3b2a00;--gray-btn:#e5e7eb;--toast:#111827;--toast-ink:#fff;--dim:rgba(15,23,42,.55);--shadow:rgba(15,23,42,.25);--scroll:rgba(0,0,0,.4);--q-edge:#fff;--paper:#fff;--stage:#39424f;--stage-ink:#d5dde8;--stage-scroll:rgba(255,255,255,.4);--top:calc(env(safe-area-inset-top) + min(100*env(safe-area-inset-top),36px))}
+:root{color-scheme:light dark;--bg:#f3f4f6;--card:#fff;--card-ring:none;--tap:#eef2f7;--ours:#e3edf9;--field:#fff;--ink:#111827;--ink2:#374151;--sub:#4b5563;--hint:#5b6472;--title:#12304f;--line:#e5e7eb;--edge:#cfd4db;--field-line:#cbd5e1;--frame:#12304f;--navy:#12304f;--navy2:#1e4a75;--navy-btn:#12304f;--on-navy:#fff;--on-navy-sub:#cfe0f2;--yellow:#ffd43b;--yellow-on:#f2c200;--on-yellow:#3b2a00;--gray-btn:#e5e7eb;--toast:#111827;--toast-ink:#fff;--dim:rgba(15,23,42,.55);--shadow:rgba(15,23,42,.25);--scroll:rgba(0,0,0,.4);--q-edge:#fff;--paper:#fff;--stage:#39424f;--stage-ink:#d5dde8;--stage-scroll:rgba(255,255,255,.4);--top:calc(env(safe-area-inset-top) + min(100*env(safe-area-inset-top),36px));--sb:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{--bg:#0e151f;--card:#1c2838;--card-ring:0 0 0 1px #3a4b64;--tap:#25344a;--ours:#172c48;--field:#151f2d;--ink:#f1f5f9;--ink2:#d5dde8;--sub:#b4c0cf;--hint:#93a1b3;--title:#c8dcf5;--line:#2e3b4e;--edge:#3d4d63;--field-line:#5d7391;--frame:#6b93c7;--navy-btn:#27568b;--gray-btn:#3a4a60;--toast:#e8edf3;--toast-ink:#111827;--dim:rgba(0,0,0,.66);--shadow:rgba(0,0,0,.5);--scroll:rgba(255,255,255,.4);--q-edge:#5d7391;--stage:#080d14}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 html.isa body{background-color:var(--navy)}
+html.tall{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}
 body{font-family:GS,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:17px;line-height:1.3;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none;overflow:hidden}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:manipulation}
@@ -31,13 +34,14 @@ button{cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:m
 #gate h1{margin:0;font-size:30px;color:var(--title)}
 #gate p{margin:0;font-size:18px;color:var(--sub);max-width:420px;word-break:keep-all}
 #gate button{background:var(--navy-btn);color:var(--on-navy);border-radius:12px;padding:14px 26px;font-size:18px}
-#app{height:100vh;height:100dvh;display:flex}
+#app{height:100vh;height:100dvh;display:flex;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:var(--navy)}
+html.isa #app{position:fixed;top:0;right:0;bottom:0;left:0;height:auto}
 #nav{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
 #view{display:none;flex:1;min-width:0;flex-direction:column;background:var(--stage);position:relative}
 body.v #nav{display:none}
 body.v #view{display:flex}
 #nh{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--top)) 14px 8px;background:var(--navy);color:var(--on-navy)}
-#home{font-size:22px;color:var(--on-navy);padding:4px 2px;letter-spacing:.5px}
+#home{font-size:22px;color:var(--on-navy);padding:4px 2px;letter-spacing:.5px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #cnt{margin-left:auto;font-size:14px;color:var(--on-navy-sub)}
 #find{display:flex;gap:8px;padding:0 14px 12px;background:var(--navy)}
 #q{flex:1;min-width:0;height:54px;border-radius:12px;border:2px solid var(--q-edge);background:var(--field);color:var(--ink);padding:0 14px;font-size:19px;outline:none;-webkit-appearance:none;appearance:none}
@@ -45,7 +49,7 @@ body.v #view{display:flex}
 #q:focus{border-color:var(--yellow)}
 #q::-webkit-search-cancel-button{display:none}
 #qx{flex:0 0 auto;height:54px;padding:0 14px;border-radius:12px;background:var(--navy2);color:var(--on-navy);font-size:16px}
-#list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+#list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(28px + var(--sb))}
 .sec{margin:0 0 20px}
 .sec h2{margin:0 0 10px;font-size:17px;color:var(--title);display:flex;align-items:center;gap:8px}
 .sec h2::after{content:"";flex:1;height:2px;background:var(--edge)}
@@ -66,6 +70,7 @@ body.v #view{display:flex}
 .md .mm{font-size:13px;color:var(--sub)}
 .md.on{background:var(--ours);border-color:var(--frame)}
 .none{padding:24px 6px;color:var(--sub);font-size:17px;text-align:center;word-break:keep-all}
+.none.nr{padding:12px 6px 0}
 #vtop{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--top)) 10px 8px;background:var(--navy);color:var(--on-navy)}
 .tb{flex:0 0 auto;height:44px;padding:0 13px;border-radius:10px;background:var(--navy2);color:var(--on-navy);font-size:16px;white-space:nowrap}
 #vfav.on{background:var(--yellow);color:var(--on-yellow)}
@@ -82,7 +87,7 @@ body.v #view{display:flex}
 #pg.ok{visibility:visible}
 #load{position:absolute;left:0;right:0;top:38%;text-align:center;color:var(--stage-ink);font-size:17px;pointer-events:none}
 #load button{pointer-events:auto;margin-top:12px;background:var(--on-navy);color:var(--navy);border-radius:10px;padding:12px 20px;font-size:17px}
-#vbar{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:var(--navy)}
+#vbar{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 6px max(8px,var(--sb));background:var(--navy)}
 #vbar button{flex:0 0 auto;height:48px;min-width:44px;padding:0 8px;border-radius:10px;background:var(--navy2);color:var(--on-navy);font-size:15.5px;white-space:nowrap}
 #vbar button:disabled,#vbar button.off{opacity:.38}
 #vbar #bprev,#vbar #bnext{font-size:26px;line-height:1;padding:0 0 3px;min-width:48px}
@@ -92,13 +97,13 @@ body.v #view{display:flex}
 #vbar .hl.cur{box-shadow:inset 0 0 0 3px var(--on-yellow)}
 #vempty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:var(--stage-ink);font-size:22px;text-align:center;padding:30px;background:var(--stage)}
 #pgsel{position:absolute;inset:0;background:var(--dim);display:flex;align-items:flex-end;justify-content:center;z-index:5}
-#pgbox{background:var(--card);box-shadow:var(--card-ring);border-radius:16px 16px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:70%;overflow:auto}
+#pgbox{background:var(--card);box-shadow:var(--card-ring);border-radius:16px 16px 0 0;padding:16px 14px calc(18px + var(--sb));width:100%;max-width:560px;max-height:70%;overflow:auto}
 #pgbox h3{margin:0 0 12px;font-size:17px;color:var(--sub)}
 #pggrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 #pggrid button{height:50px;border-radius:10px;background:var(--gray-btn);color:var(--ink);font-size:18px}
 #pggrid button.on{background:var(--navy-btn);color:var(--on-navy)}
 #pggrid button.sp{box-shadow:inset 0 0 0 3px var(--yellow-on)}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--toast);color:var(--toast-ink);padding:12px 18px;border-radius:12px;font-size:16px;z-index:8;max-width:86%;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(76px + max(8px,var(--sb)));transform:translateX(-50%);background:var(--toast);color:var(--toast-ink);padding:12px 18px;border-radius:12px;font-size:16px;z-index:8;max-width:86%;text-align:center}
 @media(min-width:1000px){
  #nav{flex:0 0 400px;border-right:1px solid var(--edge)}
  body.v #nav{display:flex}
@@ -147,8 +152,8 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='ebe02d1bb8';
-if(navigator.standalone===true)document.documentElement.className='isa';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리)
+const VER='e63b88df16',RT=document.documentElement,ISA=navigator.standalone===true;
+if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -162,7 +167,42 @@ const unseal=(k,buf)=>{const u=new Uint8Array(buf);return crypto.subtle.decrypt(
 const isPC=()=>matchMedia('(min-width:1000px)').matches;
 let K_ENC,K_NAME,IDX,M=[],byId=new Map(),KO=[];
 const nameOf=async s=>hex(await crypto.subtle.sign('HMAC',K_NAME,te.encode(s))).slice(0,24);
-let tT=0;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},2600)};
+let tT=0;const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},ms||2600)};
+
+// ---------- 아이폰 홈 화면 앱의 화면 높이 ----------
+// iOS 26~27 은 홈 화면 앱(black-translucent)에 화면 높이를 시계 줄만큼 짧게 준다(393x852 폰이면 793. WebKit 301994, 313800). 짧게 받은 화면은 위에 붙고,
+// 맨 아래 띠(시계 줄 높이만큼)에는 아무것도 그릴 수 없다. 두 가지로 대비한다. 실제 아이폰에서 어느 쪽이 되는지는 첫 화면의 '카달로그' 글자를 길게 눌러 본다.
+//  1) html.tall: 문서가 화면만큼 길면 iOS 가 화면을 끝까지 준다(그러면 innerHeight 가 화면 높이와 같아진다). 3.5초 안에 그렇게 안 되면 tall 을 뗀다(문서만 길어져 화면이 밀리지 않게).
+//  2) 끝까지 못 받았으면 그 띠가 홈 막대 자리를 대신하므로 아래 여백(--sb)에서 그만큼 뺀다. 가로 화면과 일반 탭에서는 아무것도 바꾸지 않는다.
+let insP=null,tallT=0;
+function insets(){if(!insP){insP=E('div');insP.style.cssText='position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';document.body.append(insP)}const cs=getComputedStyle(insP);return[parseFloat(cs.paddingTop)||0,parseFloat(cs.paddingBottom)||0]}
+function fitScreen(){
+ if(!ISA)return;const[t,b]=insets(),gap=innerHeight>=innerWidth?Math.max(screen.width,screen.height)-innerHeight:0;
+ if(t>0&&gap>1)RT.style.setProperty('--sb',Math.max(0,Math.round(b-gap))+'px');else RT.style.removeProperty('--sb');
+ if(scrollY&&document.activeElement!==$('q'))scrollTo(0,0)}
+function tallCheck(){clearTimeout(tallT);if(!RT.classList.contains('tall'))return;tallT=setTimeout(()=>{if(RT.scrollHeight>innerHeight+1){RT.classList.remove('tall');scrollTo(0,0)}fitScreen()},3500)}
+if(ISA){
+ addEventListener('resize',()=>{fitScreen();tallCheck()});
+ addEventListener('orientationchange',()=>setTimeout(()=>{fitScreen();tallCheck()},350));
+ addEventListener('scroll',()=>{if(scrollY&&document.activeElement!==$('q'))scrollTo(0,0)},{passive:true});
+ $('q').addEventListener('blur',()=>setTimeout(()=>{if(scrollY)scrollTo(0,0)},80));
+ for(const ms of[0,250,700,1500])setTimeout(fitScreen,ms);
+ tallCheck()}
+
+// ---------- 새 판 확인: 앱이 다시 앞으로 올 때, 10분에 한 번까지만. 새 판이 올라와 있으면 보던 자리를 적어 두고 한 번만 새로 연다 ----------
+let chkAt=Date.now(),RES=null;
+try{const s=JSON.parse(sessionStorage.getItem('cat.resume')||'null');sessionStorage.removeItem('cat.resume');if(s&&Date.now()-s.t<6e4)RES=s}catch(e){}
+async function newer(){
+ if(document.visibilityState!=='visible'||Date.now()-chkAt<6e5||!/^[0-9a-f]{10}$/.test(VER))return;chkAt=Date.now();
+ try{
+  const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return;
+  const m=(await r.text()).match(/const VER='([0-9a-f]{10})'/);if(!m||m[1]===VER)return;
+  if(sessionStorage.getItem('cat.upd')===m[1])return;   // 이 판으로는 이미 한 번 새로 열어 봤다(되풀이하지 않는다)
+  sessionStorage.setItem('cat.upd',m[1]);
+  sessionStorage.setItem('cat.resume',JSON.stringify({t:Date.now(),maker:S.maker,view:S.view,q:$('q').value}));
+  location.reload();
+ }catch(e){}}
+document.addEventListener('visibilitychange',newer);
 
 // ---------- 열쇠 확인 ----------
 const MSG={nokey:'받으신 주소(열쇠가 든 주소)로 열어 주세요. 이 주소만으로는 볼 수 없습니다.',revoked:'이 열쇠는 더 이상 쓸 수 없습니다. 새 주소를 받아 다시 열어 주세요.',offline:'불러오지 못했습니다. 인터넷(와이파이·데이터)을 확인하고 다시 열어 주세요.',old:'이 기기의 브라우저가 오래되어 열 수 없습니다. 크롬이나 사파리 최신판으로 열어 주세요.'};
@@ -184,7 +224,7 @@ async function boot(){
  for(const k of cands){const r=await tryKey(k);if(r instanceof Uint8Array){CK=r;key=k;break}if(r==='offline')why='offline';else if(why!=='offline')why=r==='bad'?'nokey':'revoked'}
  if(!CK){if(why==='revoked')await wipe();return gate(why)}
  LS.set('cat.key',key);
- try{history.replaceState({maker:null,view:null},'',location.pathname+location.search+'#k='+key)}catch(e){}
+ try{history.replaceState(RES?history.state:{maker:null,view:null},'',location.pathname+location.search+'#k='+key)}catch(e){}
  try{
   K_ENC=await akey(await hmac(CK,'catalog-enc-v1'));K_NAME=await hkey(await hmac(CK,'catalog-name-v1'));
   const r=await fetch('i/'+await nameOf('index')+'.bin',{cache:'no-cache'});if(!r.ok)throw 0;
@@ -204,11 +244,15 @@ function en2ko(s){const js=[];for(const ch of s)js.push(K2J[ch]||K2J[ch.toLowerC
  while(i<js.length){const c=js[i];if(c.length===1&&CHO.includes(c)&&isV(js[i+1])){let v=js[i+1];i+=2;if(js[i]&&VV[v+js[i]]){v=VV[v+js[i]];i++}let t='';if(isT(js[i])&&!isV(js[i+1])){t=js[i];i++;if(js[i]&&CC[t+js[i]]&&!isV(js[i+1])){t=CC[t+js[i]];i++}}o+=String.fromCharCode(0xAC00+(CHO.indexOf(c)*21+JUNG.indexOf(v))*28+JONG.indexOf(t))}else{o+=c;i++}}return o}
 function ko2en(s){let o='';const put=j=>{if(!j)return;for(const x of(SPL[j]||j))o+=J2K[x]||x};for(const ch of s){const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const k=c-0xAC00;put(CHO[Math.floor(k/588)]);put(JUNG[Math.floor(k%588/28)]);put(JONG[k%28])}else put(ch)}return o}
 const rep=s=>{let t=s.toLowerCase();for(const[k,v]of KO)t=t.split(k).join(v);return t};
-// 앞의 nd 개는 친 글자 그대로(한글 이름→영문 포함), 그 뒤는 한/영 자판을 잘못 놓고 친 경우
-function qvars(raw){const o=new Set(),add=s=>{s=norm(s);if(s)o.add(s)};add(raw);add(rep(raw));const nd=o.size;
+// 영문 낱자·숫자를 한글로 부른 이름(케이에프→kf, 브이티→vt, 씨원→c1). 한글 덩어리가 통째로 풀릴 때만 바꾼다.
+const LN={에이치:'h',에이취:'h',더블유:'w',더블류:'w',파이브:'5',에이:'a',에프:'f',아이:'i',제이:'j',케이:'k',에스:'s',브이:'v',엑스:'x',와이:'y',제트:'z',쓰리:'3',식스:'6',세븐:'7',에잇:'8',나인:'9',비:'b',씨:'c',시:'c',디:'d',이:'e',지:'g',엘:'l',엠:'m',엔:'n',오:'o',피:'p',큐:'q',알:'r',티:'t',유:'u',원:'1',투:'2',포:'4'},LNK=Object.keys(LN).sort((a,b)=>b.length-a.length);
+function spellRun(s){const memo=new Map(),f=i=>{if(i===s.length)return'';if(memo.has(i))return memo.get(i);let r=null;for(const k of LNK)if(s.startsWith(k,i)){const t=f(i+k.length);if(t!==null){r=LN[k]+t;break}}memo.set(i,r);return r};return f(0)}
+const spell=s=>{let hit=false;const t=s.replace(/[가-힣]+/g,r=>{const x=spellRun(r);if(x===null)return r;hit=true;return x});return hit&&t.length>1?t:''};
+// 앞의 nd 개는 친 글자 그대로(한글 이름→영문 포함), 그 뒤는 낱자 이름을 푼 것과 한/영 자판을 잘못 놓고 친 경우
+function qvars(raw){const o=new Set(),add=s=>{s=norm(s);if(s)o.add(s)};add(raw);add(rep(raw));const nd=o.size;for(const x of[...o]){const y=spell(x);if(y)o.add(y)}
  if(/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(raw))add(ko2en(raw));else if(/[a-z]/i.test(raw)){const k=en2ko(raw);if(/^[가-힣0-9+\-]{2,}$/.test(k)&&/[가-힣]/.test(k))add(rep(k))}
  const a=[...o];a.nd=nd;return a}
-function search(raw){
+function search(raw,sub){
  raw=raw.trim();if(!raw)return null;const toks=raw.split(/\s+/),joined=qvars(toks.join('')),tv=toks.map(qvars),res=[];
  for(const m of M){let sc=-1;
   for(const q of joined)for(let j=0;j<m.h.length;j++){const h=m.h[j],i=h.indexOf(q);if(i>=0){const s=(i===0?0:10)+(j===0?0:4)+(h.length-q.length)/100;if(sc<0||s<sc)sc=s}}
@@ -216,8 +260,17 @@ function search(raw){
   if(sc<0)for(const q of joined)for(const h of m.h)if(h.length>=4&&/\d/.test(h)&&q.length>h.length&&q.startsWith(h)){const s=40-h.length/10;if(sc<0||s<sc)sc=s}
   if(sc>=0)res.push([sc,m])}
  res.sort((a,b)=>a[0]-b[0]||cmp(a[1],b[1]));
- const dq=joined.slice(0,joined.nd),mk=IDX.makers.filter(k=>k.hx.some(h=>joined.some(q=>q.length>1&&h.includes(q))||dq.some(q=>q.includes(h)&&(h.length>2||h.length>1&&/[가-힣]/.test(h)))));
- return{models:res.map(x=>x[1]),makers:mk}}
+ if(sub)return{models:res.map(x=>x[1])};
+ // 메이커 단추: 친 글자가 별칭에 들어 있거나, 낱말이 별칭으로 시작할 때('화천 선반', 'kf5600 위아'). 낱말 속에 묻힌 것('베스타'의 스타)은 치지 않는다.
+ const dq=[...joined.slice(0,joined.nd),...tv.flatMap(a=>a.slice(0,a.nd))],mk=IDX.makers.filter(k=>k.hx.some(h=>joined.some(q=>q.length>1&&h.includes(q))||dq.some(q=>q.startsWith(h)&&(h.length>2||h.length>1&&/[가-힣]/.test(h)))));
+ // 맞는 기종이 없으면(없는 번호 등): 뒤에서부터 글자를 줄여 처음 맞는 기종들, 그리고 번호만 같은 기종을 '비슷한 기종'으로 보여 준다.
+ let near=[];
+ // 메이커 이름을 붙여 쓴 경우('화천선반', '두산푸마2600'): 메이커 이름 뒤를 띄운 것으로 다시 찾는다.
+ if(!res.length){const j=norm(toks.join(''));out:for(const k of IDX.makers)for(const h of k.hx)if(h.length>1&&/[가-힣]/.test(h)&&j.length>h.length&&j.startsWith(h)){const r=search(h+' '+j.slice(h.length),true);if(r&&r.models.length){for(const m of r.models)res.push([0,m]);break out}}}
+ if(!res.length){const cs=[...toks.join('')],seen=new Set(),put=(ms,n)=>{for(const m of ms){if(n<=0)break;if(!seen.has(m.id)){seen.add(m.id);near.push(m);n--}}};
+  for(let n=cs.length-1;n>=2;n--){const r=search(cs.slice(0,n).join(''),true);if(r&&r.models.length){put(r.models,8);break}}
+  if(toks.length>1||/[^\d\s]/.test(raw))for(const t of raw.match(/\d{3,}/g)||[]){const r=search(t,true);if(r)put(r.models,4)}}
+ return{models:res.map(x=>x[1]),makers:mk,near}}
 const cmp=(a,b)=>a.n.localeCompare(b.n,'en',{numeric:true});
 
 // ---------- 상태 ----------
@@ -228,11 +281,12 @@ const mkName=id=>(IDX.makers.find(k=>k.id===id)||{}).name||'';
 //  쪽 고르기 창 -> 카탈로그 -> 기종 목록(메이커 또는 검색 결과) -> 첫 화면. 휴대폰에서는 검색어도 한 단계다(뒤로 하면 검색이 지워진다).
 let selBack=false,qBack=false;
 const hs=x=>Object.assign({maker:S.maker,view:S.view,q:isPC()?'':$('q').value.trim()?$('q').value:''},x);
-function go(ns,replace){const L=$('list');scr.set(navKey,L.scrollTop);S=ns;try{history[replace?'replaceState':'pushState'](hs(),'')}catch(e){}paint()}
+const keepScr=()=>{const L=$('list');if(L.clientHeight)scr.set(navKey,L.scrollTop)};   // 목록이 보일 때만(폰에서 카탈로그를 보는 동안은 숨어 있어 0 이 된다)
+function go(ns,replace){keepScr();S=ns;try{history[replace?'replaceState':'pushState'](hs(),'')}catch(e){}paint()}
 function qHist(){if(isPC()||qBack)return;const has=!!$('q').value.trim(),st=history.state||{};
  try{if(has&&!st.q)history.pushState(hs(),'');else if(has)history.replaceState(hs(st.sel?{sel:1}:null),'');else if(st.q){qBack=true;history.back()}}catch(e){}}
 window.addEventListener('popstate',e=>{
- const L=$('list'),q=$('q');scr.set(navKey,L.scrollTop);const st=e.state||{},keepQ=qBack&&!!q.value.trim();selBack=qBack=false;
+ const L=$('list'),q=$('q');keepScr();const st=e.state||{},keepQ=qBack&&!!q.value.trim();selBack=qBack=false;
  let v=st.view||null;if(v&&V&&S.view&&v.id===S.view.id&&(v.ed|0)===(S.view.ed|0))v=S.view;   // 같은 카탈로그면 보던 쪽 그대로
  S={maker:st.maker||null,view:v};if(!isPC()&&!keepQ)q.value=st.q||'';
  paint();
@@ -247,7 +301,8 @@ function paintNav(){
  if(q.trim()){const r=search(q);
   if(r.makers.length)L.append(sec('메이커',r.makers.map(k=>{const b=E('button','mk');b.type='button';b.append(E('b','',k.name),E('span','',k.cnt+'기종'));b.onclick=()=>{$('q').value='';go({maker:k.id,view:S.view})};return b})));
   if(r.models.length)L.append(sec('찾은 기종 '+r.models.length,r.models.slice(0,120).map(m=>mbtn(m,true))));
-  if(!r.models.length&&!r.makers.length)L.append(E('div','none','찾는 기종이 없습니다. 글자를 줄여서 다시 찾아보세요.'));
+  if(!r.models.length&&r.near.length){L.append(E('div','none nr','찾는 기종이 없습니다. 비슷한 기종입니다.'));L.append(sec('비슷한 기종 '+r.near.length,r.near.map(m=>mbtn(m,true))))}
+  else if(!r.models.length&&!r.makers.length)L.append(E('div','none','찾는 기종이 없습니다. 글자를 줄여서 다시 찾아보세요.'));
  }else if(S.maker){
   const row=E('div','mkrow');for(const k of IDX.makers){const b=E('button','mkc'+(k.id===S.maker?' on':''),k.name);b.type='button';b.onclick=()=>go({maker:k.id,view:S.view},true);row.append(b)}L.append(row);
   const ms=M.filter(m=>m.m===S.maker),gs=IDX.groups.filter(g=>ms.some(m=>m.g===g));
@@ -260,7 +315,7 @@ function paintNav(){
   if(f.length)L.append(sec('즐겨찾기',f.map(m=>mbtn(m,true))));
  }
  navKey=key;L.scrollTop=scr.get(key)||0;
- if(S.maker&&!q.trim()){const on=L.querySelector('.mkc.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
+ if(S.maker&&!q.trim()){const on=L.querySelector('.mkc.on'),row=on&&on.parentNode;if(row&&row.clientWidth)row.scrollLeft+=on.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-on.offsetWidth)/2}   // 고른 메이커를 줄 가운데로(가로로만 민다. scrollIntoView 는 목록까지 맨 위로 끌어올린다)
 }
 let shown='';
 function paint(){document.body.classList.toggle('v',!!S.view);paintNav();const k=S.view?S.view.id+'|'+S.view.ed:'';if(S.view){if(k!==shown||!V){shown=k;showView()}else if(V.p!==S.view.p){V.p=S.view.p;loadPage(true)}}else{shown='';V=null;seq++;$('pgsel').hidden=true}}
@@ -295,11 +350,16 @@ function target(k){const m=V.m;if(m.e[V.ed][k])return{ed:V.ed,p:m.e[V.ed][k]};fo
 function marks(){for(const[id,k]of[['bspec',2]]){const b=$(id),t=target(k);b.classList.toggle('off',!t);b.setAttribute('aria-disabled',t?'false':'true');b.classList.toggle('cur',!!t&&t.ed===V.ed&&t.p===V.p)}}
 function goT(k){if(!V)return;const t=target(k);if(!t){toast('이 카탈로그에는 사양표 쪽이 없습니다');return}
  if(t.ed!==V.ed){const c=IDX.cats[V.m.e[t.ed][0]];go({maker:S.maker,view:{id:V.m.id,ed:t.ed,p:t.p}},true);toast((c.y?c.y+'년판 ':'다른 판 ')+'사양표입니다')}else jump(t.p)}
+// 쪽 크기. 휴대폰: 처음 열 때와 쪽을 넘길 때 한 쪽이 통째로 보이게 폭과 높이 중 작은 쪽에 맞춘다(확대 1 = 통째 맞춤). 통째로 넣으면 폭이 볼 자리의 FIT 보다 좁아질 때
+// (폰을 가로로 눕혔을 때, 아주 긴 쪽)는 글씨가 너무 작아지니 폭에 맞추고 아래로 밀어 본다. 컴퓨터: 읽기 좋은 폭으로 두고 아래로 굴린다(끝에서 다음 쪽).
+const FIT=.62;
 function layout(){
- const v=V;if(!v)return;const st=$('stage'),pg=$('pg'),d=v.c.p[v.p-1],sw=st.clientWidth,sh=st.clientHeight;
- let bw=sw;if(isPC())bw=Math.max(280,Math.min(sw-28,Math.max(1080,(sh-20)*d[0]/d[1])));
- v.zmax=Math.max(3,Math.min(8,d[0]*2/bw));if(v.z>v.zmax)v.z=v.zmax;if(v.z<1)v.z=1;
- const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.round(w*d[1]/d[0])+'px'}
+ const v=V;if(!v)return;const st=$('stage'),pg=$('pg'),d=v.c.p[v.p-1],sw=st.clientWidth,sh=st.clientHeight;if(!sw||!sh)return;
+ let bw=sw,zf=1;
+ if(isPC())bw=Math.max(280,Math.min(sw-28,Math.max(1080,(sh-20)*d[0]/d[1])));
+ else{const fw=Math.floor(sh*d[0]/d[1]);if(fw<sw&&fw>=sw*FIT)bw=fw;zf=sw/bw}
+ v.zmax=Math.max(3*zf,Math.min(8,d[0]*2/bw));if(v.z>v.zmax)v.z=v.zmax;if(v.z<1)v.z=1;
+ const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.floor(w*d[1]/d[0]+.01)+'px'}
 function zoomAt(z,fx,fy,cx,cy){
  if(!V)return;const st=$('stage'),pg=$('pg');V.z=Math.max(1,Math.min(V.zmax,z));layout();
  const sr=st.getBoundingClientRect(),w=pg.offsetWidth,h=pg.offsetHeight;
@@ -448,13 +508,15 @@ function bindView(){
    default:ok=false}
   if(ok)e.preventDefault()});
  let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view)layout()},80)});
+ // 볼 자리 크기가 바뀌면(아이폰이 화면을 뒤늦게 끝까지 줄 때, 폰을 돌릴 때, 판 고르는 줄이 생길 때) 쪽을 다시 맞춘다. 스크롤 막대가 생겼다 없어지는 것에는 반응하지 않게 바깥 크기로 견준다
+ if(window.ResizeObserver){let bx='',rf=0;new ResizeObserver(()=>{const k=st.offsetWidth+'x'+st.offsetHeight;if(k===bx)return;bx=k;cancelAnimationFrame(rf);rf=requestAnimationFrame(()=>{if(V&&S.view)layout()})}).observe(st)}
 }
 
 // ---------- 맥 앱(카달로그.app)의 메뉴·단축키가 부르는 것. 브라우저에서는 아무도 부르지 않는다 ----------
 // 한 일이 있으면 1, 없으면 0. 'state' 는 글자(JSON), 열쇠·주소는 돌려주지 않는다. 이름을 바꾸면 맥 앱 메뉴가 안 먹으니 그대로 둔다(mac/README)
 window.catNative=c=>{
  c=String(c);const on=!$('app').hidden,vw=!!(on&&V&&S.view),q=$('q');
- if(c==='state'){const pg=$('pg');return JSON.stringify({v:1,ok:on,gate:on?'':$('gmsg').textContent,models:on?M.length:0,view:vw,name:vw?V.m.n:'',page:vw?V.p:0,pages:vw?V.n:0,zoom:vw?Math.round(V.z*100)/100:0,img:vw&&pg.complete&&pg.naturalWidth>0,pc:isPC(),btn:['bshare','bsave','bcopy'].filter(i=>!$(i).hidden).join(',')})}
+ if(c==='state'){const pg=$('pg');return JSON.stringify({v:1,ver:VER,ok:on,gate:on?'':$('gmsg').textContent,models:on?M.length:0,view:vw,name:vw?V.m.n:'',page:vw?V.p:0,pages:vw?V.n:0,zoom:vw?Math.round(V.z*100)/100:0,img:vw&&pg.complete&&pg.naturalWidth>0,pc:isPC(),btn:['bshare','bsave','bcopy'].filter(i=>!$(i).hidden).join(',')})}
  if(!on)return 0;
  if(c.startsWith('say:')){toast(c.slice(4));return 1}
  if(c==='find'){if(vw&&!isPC()){$('vback').click();setTimeout(()=>{q.focus();q.select()},150)}else{q.focus();q.select()}return 1}
@@ -481,8 +543,14 @@ function start(){
  q.addEventListener('input',()=>{qHist();clearTimeout(qt);qt=setTimeout(paintNav,70)});
  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){clearTimeout(qt);const r=search(q.value);if(r&&r.models.length){q.blur();openModel(r.models[0].id)}else paintNav()}});
  $('qx').onclick=()=>{q.value='';qHist();paintNav();q.focus()};
- $('home').onclick=()=>{q.value='';if(S.maker)go({maker:null,view:S.view});else{qHist();paintNav();$('list').scrollTop=0}};
- bindView();setBtns();paint();
+ // '카달로그' 글자를 1.5초 누르고 있으면 판 번호와 화면 숫자가 뜬다(폰에 새 판이 깔렸는지, 화면을 끝까지 받았는지 볼 때)
+ const hb=$('home');let hp=0,hx=0;
+ hb.addEventListener('pointerdown',()=>{clearTimeout(hp);hp=setTimeout(()=>{hx=Date.now();const[t,b]=insets();toast('판 '+VER+' · 화면 '+screen.width+'x'+screen.height+' · 보임 '+innerWidth+'x'+innerHeight+' · 위 '+t+' 아래 '+b+(ISA?' · 아이콘'+(RT.classList.contains('tall')?' 늘림':''):''),9000)},1500)});
+ for(const ev of['pointerup','pointercancel','pointerleave'])hb.addEventListener(ev,()=>clearTimeout(hp));
+ hb.addEventListener('contextmenu',e=>e.preventDefault());
+ hb.onclick=()=>{if(Date.now()-hx<1200)return;q.value='';if(S.maker)go({maker:null,view:S.view});else{qHist();paintNav();$('list').scrollTop=0}};
+ if(RES){const rv=RES.view,m=rv&&byId.get(rv.id);S={maker:IDX.makers.some(k=>k.id===RES.maker)?RES.maker:null,view:m?{id:m.id,ed:rv.ed|0,p:rv.p|0}:null};q.value=typeof RES.q==='string'?RES.q:'';try{history.replaceState(hs(),'')}catch(e){}RES=null}   // 새 판으로 바뀌며 새로 열린 경우: 보던 자리로
+ fitScreen();bindView();setBtns();paint();
 }
 boot();
 })();
