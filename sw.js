@@ -1,6 +1,6 @@
 // 카달로그 앱 서비스 워커. 저장하는 것은 화면 파일과 암호화된 자료뿐이다(열쇠·주소는 저장하지 않는다).
-const VER='5cdda1b35d',SHELL='cat-shell-v1',DATA='cat-data-v1',MAX=700;
-const SCOPE=new URL(self.registration.scope).pathname;
+const VER='ac58670ebc',SHELL='cat-shell-v1',DATA='cat-data-v1',MAX=700;
+const SCOPE=new URL(self.registration.scope).pathname,DREPO=new RegExp('^'+SCOPE.replace(/\/$/,'')+'-d\\d+/d/');   // 자료 묶음 저장소(/catalog-d1/d/...)
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('cat-')&&k!==SHELL&&k!==DATA)await caches.delete(k);await self.clients.claim()})()));
 let puts=0;
@@ -16,6 +16,8 @@ async function netFirst(req,key,rel){
  catch(e){const m=await c.match(key);if(m)return m;throw e}}
 self.addEventListener('fetch',e=>{
  const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
- if(u.origin!==location.origin||!u.pathname.startsWith(SCOPE))return;
- const rel=u.pathname.slice(SCOPE.length),key=u.origin+u.pathname;   // 주소 뒤 # 부분(열쇠)은 저장 이름에 넣지 않는다
+ if(u.origin!==location.origin)return;const key=u.origin+u.pathname;   // 주소 뒤 # 부분(열쇠)은 저장 이름에 넣지 않는다
+ if(DREPO.test(u.pathname)){e.respondWith(cacheFirst(req,key));return}
+ if(!u.pathname.startsWith(SCOPE))return;
+ const rel=u.pathname.slice(SCOPE.length);
  e.respondWith(rel.startsWith('d/')?cacheFirst(req,key):netFirst(req,key,rel))});
