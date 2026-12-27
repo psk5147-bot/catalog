@@ -152,7 +152,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='34a8a5f637',RT=document.documentElement,ISA=navigator.standalone===true;
+const VER='1e0203ec8e',RT=document.documentElement,ISA=navigator.standalone===true;
 if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -404,8 +404,14 @@ async function pageBlob(type,q,max){
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);
  const b=await new Promise(r=>cv.toBlob(r,type,q));cv.width=cv.height=0;if(!b)throw Error('blob');return b}
 const fname=ext=>(V.m.n+'_'+V.p+'쪽').replace(/[\\/:*?"<>|\s]+/g,'_')+'.'+ext;
+// 맥 앱(카달로그.app) 안에서는 저장·복사·공유를 앱이 직접 한다(웹뷰는 누르지 않고 부른 내려받기·클립보드·공유를 막는다). 단추를 누르면 앱에 알리고, 앱이 catImage 로 쪽 사진을 받아 간다.
+// 앱이 받는 것은 사진과 파일 이름뿐이다. 이름(cat, catImage)을 바꾸면 맥 앱이 옛 방식으로 돌아가니 그대로 둔다(mac/README)
+const NAT=(()=>{try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.cat;return h&&typeof h.postMessage==='function'?h:null}catch(e){return null}})();
+const toNat=(a,id)=>{if(!NAT)return false;const r=$(id).getBoundingClientRect();try{NAT.postMessage({a,r:[r.left,r.top,r.width,r.height]});return true}catch(e){return false}};
+window.catImage=async t=>{if(!V||!S.view)return null;const png=t==='png',b=await pageBlob(png?'image/png':'image/jpeg',png?undefined:.92,png?2800:0);
+ const d=await new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(Error('read'));f.readAsDataURL(b)});return{name:fname(png?'png':'jpg'),data:d}};
 async function doShare(){
- if(!V)return;const key=V.cid+'|'+V.p;
+ if(!V)return;if(toNat('share','bshare'))return;const key=V.cid+'|'+V.p;
  try{
   if(!shf||shf.key!==key){toast('공유할 사진을 준비하는 중');const b=await pageBlob('image/jpeg',.9);shf={key,file:new File([b],fname('jpg'),{type:'image/jpeg'})}}
   await navigator.share({files:[shf.file]});
@@ -414,13 +420,14 @@ async function doShare(){
   if(e&&e.name==='NotAllowedError'&&shf&&shf.key===key){toast('준비됐습니다. 공유를 한 번 더 눌러 주세요');return}
   toast('공유하지 못했습니다')}}
 async function doSave(){
- if(!V)return;try{toast('저장할 사진을 준비하는 중');const b=await pageBlob('image/jpeg',.92),u=URL.createObjectURL(b),a=E('a');a.href=u;a.download=fname('jpg');a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('사진을 저장했습니다')}catch(e){toast('저장하지 못했습니다')}}
+ if(!V)return;if(toNat('save','bsave'))return;try{toast('저장할 사진을 준비하는 중');const b=await pageBlob('image/jpeg',.92),u=URL.createObjectURL(b),a=E('a');a.href=u;a.download=fname('jpg');a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('사진을 저장했습니다')}catch(e){toast('저장하지 못했습니다')}}
 async function doCopy(){
- if(!V)return;try{toast('복사할 사진을 준비하는 중');const pr=pageBlob('image/png',undefined,2800);
+ if(!V)return;if(toNat('copy','bcopy'))return;try{toast('복사할 사진을 준비하는 중');const pr=pageBlob('image/png',undefined,2800);
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':pr})])}catch(e){await navigator.clipboard.write([new ClipboardItem({'image/png':await pr})])}
   toast('사진을 복사했습니다. 붙여넣기 하면 됩니다')}catch(e){toast('복사하지 못했습니다. 저장을 눌러 주세요')}}
 function setBtns(){
  const pc=isPC();let can=false;try{can=!!navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/jpeg'})],'a.jpg',{type:'image/jpeg'})]})}catch(e){}
+ if(NAT){$('bshare').hidden=false;$('bsave').hidden=!pc;$('bcopy').hidden=!pc;return}   // 맥 앱: 넓으면 공유·저장·복사, 좁으면 휴대폰처럼 공유만
  $('bshare').hidden=pc||!can;$('bsave').hidden=!(pc||!can);$('bcopy').hidden=!(pc&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)}
 
 // ---------- 손가락·마우스·키보드 ----------
