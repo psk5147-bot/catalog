@@ -152,7 +152,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='e63b88df16',RT=document.documentElement,ISA=navigator.standalone===true;
+const VER='34a8a5f637',RT=document.documentElement,ISA=navigator.standalone===true;
 if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -348,7 +348,7 @@ function showView(){
  loadPage(true)}
 function target(k){const m=V.m;if(m.e[V.ed][k])return{ed:V.ed,p:m.e[V.ed][k]};for(let i=0;i<m.e.length;i++)if(m.e[i][k])return{ed:i,p:m.e[i][k]};return null}
 function marks(){for(const[id,k]of[['bspec',2]]){const b=$(id),t=target(k);b.classList.toggle('off',!t);b.setAttribute('aria-disabled',t?'false':'true');b.classList.toggle('cur',!!t&&t.ed===V.ed&&t.p===V.p)}}
-function goT(k){if(!V)return;const t=target(k);if(!t){toast('이 카탈로그에는 사양표 쪽이 없습니다');return}
+function goT(k){if(!V)return;const t=target(k);if(!t){toast('이 카탈로그에는 이 기종 사양표가 없습니다');return}
  if(t.ed!==V.ed){const c=IDX.cats[V.m.e[t.ed][0]];go({maker:S.maker,view:{id:V.m.id,ed:t.ed,p:t.p}},true);toast((c.y?c.y+'년판 ':'다른 판 ')+'사양표입니다')}else jump(t.p)}
 // 쪽 크기. 휴대폰: 처음 열 때와 쪽을 넘길 때 한 쪽이 통째로 보이게 폭과 높이 중 작은 쪽에 맞춘다(확대 1 = 통째 맞춤). 통째로 넣으면 폭이 볼 자리의 FIT 보다 좁아질 때
 // (폰을 가로로 눕혔을 때, 아주 긴 쪽)는 글씨가 너무 작아지니 폭에 맞추고 아래로 밀어 본다. 컴퓨터: 읽기 좋은 폭으로 두고 아래로 굴린다(끝에서 다음 쪽).
