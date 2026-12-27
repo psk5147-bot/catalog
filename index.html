@@ -95,6 +95,19 @@ body.v #view{display:flex}
 #vbar .hl{background:var(--yellow);color:var(--on-yellow)}
 #vbar button.cur{box-shadow:inset 0 0 0 3px var(--on-navy)}
 #vbar .hl.cur{box-shadow:inset 0 0 0 3px var(--on-yellow)}
+/* 확대·축소 단추(마우스로 보는 화면). 자리가 모자라면 글자를 빼고 기호만(zs), 그래도 모자라면 단추 사이를 좁히고(tg), 그래도 안 되면 넣지 않는다 */
+#vbar .zb{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#vbar #bzout{margin-left:6px}
+#vbar .zb i{position:relative;flex:0 0 auto;width:15px;height:15px}
+#vbar .zb i::before,#vbar #bzin i::after{content:"";position:absolute;background:currentColor;border-radius:1.5px}
+#vbar .zb i::before{left:0;right:0;top:6px;height:3px}
+#vbar #bzin i::after{top:0;bottom:0;left:6px;width:3px}
+#vbar.zs .zb span{display:none}
+#vbar.zs .zb{min-width:48px;padding:0}
+#vbar.tg{gap:4px}
+#vbar.tg button{padding:0 8px}
+#vbar.tg .zb{min-width:42px;padding:0}
+#vbar.tg #bzout{margin-left:0}
 #vempty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:var(--stage-ink);font-size:22px;text-align:center;padding:30px;background:var(--stage)}
 #pgsel{position:absolute;inset:0;background:var(--dim);display:flex;align-items:flex-end;justify-content:center;z-index:5}
 #pgbox{background:var(--card);box-shadow:var(--card-ring);border-radius:16px 16px 0 0;padding:16px 14px calc(18px + var(--sb));width:100%;max-width:560px;max-height:70%;overflow:auto}
@@ -148,6 +161,7 @@ body.v #view{display:flex}
    <button id="bprev" type="button" aria-label="이전 쪽">&lsaquo;</button><button id="bnum" type="button" aria-label="쪽 고르기">1 / 1</button><button id="bnext" type="button" aria-label="다음 쪽">&rsaquo;</button>
    <button id="bspec" type="button" class="hl">사양표</button>
    <button id="bshare" type="button" hidden>공유</button><button id="bsave" type="button" hidden>저장</button><button id="bcopy" type="button" hidden>복사</button>
+   <button id="bzout" type="button" class="zb" aria-label="축소" title="축소" hidden><span>축소</span><i></i></button><button id="bzin" type="button" class="zb" aria-label="확대" title="확대" hidden><span>확대</span><i></i></button>
   </div>
   <div id="vempty">왼쪽에서 기종을 고르면<br>카탈로그가 여기에 열립니다</div>
   <div id="pgsel" hidden><div id="pgbox"><h3>쪽 고르기 (노란 테두리가 사양표)</h3><div id="pggrid"></div></div></div>
@@ -156,7 +170,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='082ca32569',RT=document.documentElement,ISA=navigator.standalone===true;
+const VER='30fbc8d278',RT=document.documentElement,ISA=navigator.standalone===true;
 if(ISA)RT.className='isa tall';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리). tall 은 화면을 끝까지 받으려는 것(아래 fitScreen)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -366,7 +380,22 @@ function layout(){
  if(pc){bw=Math.max(160,Math.floor(Math.min(sw-16,(sh-16)*d[0]/d[1])));zf=Math.max(1,1080/bw)}
  else{const fw=Math.floor(sh*d[0]/d[1]);if(fw<sw&&fw>=sw*FIT)bw=fw;zf=sw/bw}
  v.zmax=Math.max(3*zf,Math.min(8,d[0]*2/bw));if(v.z>v.zmax)v.z=v.zmax;if(v.z<1)v.z=1;
- const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.floor(w*d[1]/d[0]+.01)+'px';st.classList.toggle('zm',v.z>1.02)}
+ const w=Math.round(bw*v.z);pg.style.width=w+'px';pg.style.height=Math.floor(w*d[1]/d[0]+.01)+'px';st.classList.toggle('zm',v.z>1.02);zDim()}
+// 확대·축소 단추(와 + - 키, 맥 앱 메뉴): 누를 때마다 통째(1)·1.5·2·3·4배로 한 단계씩, 보고 있던 가운데를 기준으로 바뀐다. 창이 커서 4배까지 못 키우는 쪽은 키울 수 있는 데까지가 마지막 단계.
+// 통째일 때는 축소가, 마지막 단계에서는 확대가 흐려진다. Ctrl+휠·벌리기·두 번 누르기로 단계 사이에 있을 때는 가까운 다음 단계로 간다
+function zSteps(){const m=Math.min(4,V.zmax);return[1,1.5,2,3,4].filter(x=>x<m*.9).concat(m)}
+function zStep(d){if(!V)return;const s=zSteps(),z=V.z;let t=0;if(d>0){for(const x of s)if(x>z*1.03){t=x;break}}else for(let i=s.length-1;i>=0;i--)if(s[i]<z/1.03){t=s[i];break}
+ if(t)zoomTo(t)}
+function zDim(){if(!V)return;const z=V.z;$('bzout').disabled=z<=1.02;$('bzin').disabled=!zSteps().some(x=>x>z*1.03)}
+// 단추를 넣을지: 컴퓨터 화면이거나 마우스를 쓰는 기기일 때만(손가락 화면은 벌리면 되니 넣지 않는다). 아래 막대에 다 안 들어가면 차례로 줄이고, 끝내 안 들어가면 뺀다
+let zKey='';
+function zFit(force){
+ const bar=$('vbar'),a=$('bzout'),b=$('bzin'),want=isPC()||!!NAT||matchMedia('(hover:hover) and (pointer:fine)').matches;
+ if(!bar.clientWidth){zKey='';a.hidden=b.hidden=!want;return}
+ const k=[bar.clientWidth,$('bnum').textContent.length,$('bshare').hidden,$('bsave').hidden,$('bcopy').hidden,want].join();if(k===zKey&&!force)return;zKey=k;
+ bar.classList.remove('zs','tg');a.hidden=b.hidden=!want;if(!want)return;
+ const over=()=>{let w=0,n=0;for(const x of bar.children)if(x.offsetWidth){w+=x.offsetWidth+(parseFloat(getComputedStyle(x).marginLeft)||0);n++}const cs=getComputedStyle(bar);return w+(n-1)*(parseFloat(cs.columnGap)||0)+(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)>bar.clientWidth+.5};
+ if(!over())return;bar.classList.add('zs');if(!over())return;bar.classList.add('tg');if(!over())return;bar.classList.remove('zs','tg');a.hidden=b.hidden=true}
 // 마우스로 두 번 눌러 크게 볼 때의 배율: 볼 자리 폭을 채우는 만큼(세로로 긴 쪽은 아래로만 굴리면 다 읽힌다). 그게 1.5배가 안 되면(가로로 긴 쪽, 좁은 창) 2배
 function bigZ(){const st=$('stage'),w=$('pg').offsetWidth/(V.z||1),f=w?(st.offsetWidth-14)/w:2;return f>=1.5?Math.min(f,3):2}
 function zoomAt(z,fx,fy,cx,cy){
@@ -383,7 +412,7 @@ async function loadHi(){const v=V,c=cur,my=seq;if(!v||!c||c.hi||c.busy)return;c.
 async function loadPage(reset,bottom){
  const v=V;if(!v)return;const my=++seq,p=v.p,d=v.c.p[p-1],st=$('stage'),pg=$('pg'),ld=$('load');
  cur={p,hi:!d[2],busy:false};clearTimeout(hiT);if(S.view)S.view.p=p;selClose();
- $('bnum').textContent=p+' / '+v.n;$('bprev').disabled=p<=1;$('bnext').disabled=p>=v.n;marks();
+ $('bnum').textContent=p+' / '+v.n;$('bprev').disabled=p<=1;$('bnext').disabled=p>=v.n;marks();zFit();
  const slow=setTimeout(()=>{if(my===seq){pg.classList.remove('ok');ld.textContent='불러오는 중';ld.hidden=false}},180);
  try{
   const url=await blobUrl(v.cid,v.c,p,d[2]?'s':'l');await ready(url);
@@ -436,15 +465,16 @@ async function doCopy(){
   toast('사진을 복사했습니다. 붙여넣기 하면 됩니다')}catch(e){toast('복사하지 못했습니다. 저장을 눌러 주세요')}}
 function setBtns(){
  const pc=isPC();let can=false;try{can=!!navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/jpeg'})],'a.jpg',{type:'image/jpeg'})]})}catch(e){}
- if(NAT){$('bshare').hidden=false;$('bsave').hidden=!pc;$('bcopy').hidden=!pc;return}   // 맥 앱: 넓으면 공유·저장·복사, 좁으면 휴대폰처럼 공유만
- $('bshare').hidden=pc||!can;$('bsave').hidden=!(pc||!can);$('bcopy').hidden=!(pc&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)}
+ if(NAT){$('bshare').hidden=false;$('bsave').hidden=!pc;$('bcopy').hidden=!pc}   // 맥 앱: 넓으면 공유·저장·복사, 좁으면 휴대폰처럼 공유만
+ else{$('bshare').hidden=pc||!can;$('bsave').hidden=!(pc||!can);$('bcopy').hidden=!(pc&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write)}
+ zFit(true)}
 
 // ---------- 손가락·마우스·키보드 ----------
 function bindView(){
  const st=$('stage'),pg=$('pg');
  const refocus=()=>{if(isPC())st.focus({preventScroll:true})};
  $('bprev').onclick=()=>turn(-1);$('bnext').onclick=()=>turn(1);$('bspec').onclick=()=>goT(2);
- $('bshare').onclick=doShare;$('bsave').onclick=doSave;$('bcopy').onclick=doCopy;
+ $('bshare').onclick=doShare;$('bsave').onclick=doSave;$('bcopy').onclick=doCopy;$('bzout').onclick=()=>zStep(-1);$('bzin').onclick=()=>zStep(1);
  $('vbar').addEventListener('click',refocus);$('veds').addEventListener('click',refocus);
  $('vfav').onclick=()=>{if(!V)return;const id=V.m.id,f=fav(),on=f.includes(id);LS.set('cat.fav',on?f.filter(x=>x!==id):[id,...f]);favBtn();toast(on?'즐겨찾기에서 뺐습니다':'즐겨찾기에 넣었습니다');if(isPC()&&!$('q').value.trim()&&!S.maker)paintNav();refocus()};
  $('vback').onclick=()=>{if(history.state&&history.state.view)history.back();else go({maker:S.maker,view:null},true)};
@@ -540,7 +570,7 @@ function bindView(){
    case'ArrowDown':if(atBot)turn(1);else st.scrollBy(0,Math.round(page/2));break;
    case'ArrowUp':if(atTop)turn(-1,true);else st.scrollBy(0,-Math.round(page/2));break;
    case'Home':jump(1);break;case'End':jump(V.n);break;
-   case'+':case'=':zoomTo(V.z*1.25);break;case'-':case'_':zoomTo(V.z/1.25);break;
+   case'+':case'=':zStep(1);break;case'-':case'_':zStep(-1);break;
    default:ok=false}
   if(ok)e.preventDefault()});
  let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view){layout();edSee()}},80)});
@@ -559,8 +589,8 @@ window.catNative=c=>{
  if(c.startsWith('open:')){const r=search(c.slice(5));if(!r||!r.models.length)return 0;openModel(r.models[0].id);return 1}
  if(!vw)return 0;
  switch(c){
-  case'zoomin':zoomTo(V.z*1.25);return 1;
-  case'zoomout':zoomTo(V.z/1.25);return 1;
+  case'zoomin':zStep(1);return 1;
+  case'zoomout':zStep(-1);return 1;
   case'zoom1':zoomTo(1);return 1;
   case'save':doSave();return 1;
   case'copy':doCopy();return 1;
@@ -587,6 +617,7 @@ function start(){
  hb.onclick=()=>{if(Date.now()-hx<1200)return;q.value='';if(S.maker)go({maker:null,view:S.view});else{qHist();paintNav();$('list').scrollTop=0}};
  if(RES){const rv=RES.view,m=rv&&byId.get(rv.id);S={maker:IDX.makers.some(k=>k.id===RES.maker)?RES.maker:null,view:m?{id:m.id,ed:rv.ed|0,p:rv.p|0}:null};q.value=typeof RES.q==='string'?RES.q:'';try{history.replaceState(hs(),'')}catch(e){}RES=null}   // 새 판으로 바뀌며 새로 열린 경우: 보던 자리로
  fitScreen();bindView();setBtns();paint();
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>zFit(true)).catch(()=>{});   // 글꼴이 늦게 뜨면 단추 폭이 달라지니 한 번 더 잰다
 }
 boot();
 })();
