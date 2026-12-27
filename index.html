@@ -147,7 +147,7 @@ body.v #view{display:flex}
 <div id="toast" hidden></div>
 <script>
 (()=>{'use strict';
-const VER='ac58670ebc';
+const VER='ebe02d1bb8';
 if(navigator.standalone===true)document.documentElement.className='isa';   // 아이폰 홈 화면 앱: 시계 줄 자리를 남색으로(매물앱과 같은 처리)
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -422,7 +422,11 @@ function bindView(){
    else lastTap={t:now,x:t.clientX,y:t.clientY};return}
   if(V.z<=1.02&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.7&&dt<800&&x0>24&&x0<innerWidth-24)turn(dx<0?1:-1)});   // 가장자리에서 시작한 밀기는 휴대폰 뒤로가기 몫
  st.addEventListener('touchcancel',()=>{tp=null;sw=null;pend=null});
- for(const g of['gesturestart','gesturechange','gestureend'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
+ // 사파리 계열의 벌리기 이벤트: 화면 전체가 커지는 것은 막는다. 손가락 화면이 없는 맥(트랙패드)에서는 쪽 위에서 벌리면 쪽을 확대한다(휴대폰은 위 touch 처리 그대로)
+ let gz=0;
+ for(const g of['gesturestart','gesturechange','gestureend'])document.addEventListener(g,e=>{e.preventDefault();
+  if(navigator.maxTouchPoints>0||!V||!S.view||!st.contains(e.target)){gz=0;return}
+  if(g==='gesturestart')gz=V.z;else if(g==='gesturechange'){if(gz&&e.scale>0)zoomTo(gz*e.scale,e.clientX,e.clientY)}else gz=0},{passive:false});
 
  // 키보드
  document.addEventListener('keydown',e=>{
@@ -445,6 +449,25 @@ function bindView(){
   if(ok)e.preventDefault()});
  let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{setBtns();if(V&&S.view)layout()},80)});
 }
+
+// ---------- 맥 앱(카달로그.app)의 메뉴·단축키가 부르는 것. 브라우저에서는 아무도 부르지 않는다 ----------
+// 한 일이 있으면 1, 없으면 0. 'state' 는 글자(JSON), 열쇠·주소는 돌려주지 않는다. 이름을 바꾸면 맥 앱 메뉴가 안 먹으니 그대로 둔다(mac/README)
+window.catNative=c=>{
+ c=String(c);const on=!$('app').hidden,vw=!!(on&&V&&S.view),q=$('q');
+ if(c==='state'){const pg=$('pg');return JSON.stringify({v:1,ok:on,gate:on?'':$('gmsg').textContent,models:on?M.length:0,view:vw,name:vw?V.m.n:'',page:vw?V.p:0,pages:vw?V.n:0,zoom:vw?Math.round(V.z*100)/100:0,img:vw&&pg.complete&&pg.naturalWidth>0,pc:isPC(),btn:['bshare','bsave','bcopy'].filter(i=>!$(i).hidden).join(',')})}
+ if(!on)return 0;
+ if(c.startsWith('say:')){toast(c.slice(4));return 1}
+ if(c==='find'){if(vw&&!isPC()){$('vback').click();setTimeout(()=>{q.focus();q.select()},150)}else{q.focus();q.select()}return 1}
+ if(c.startsWith('open:')){const r=search(c.slice(5));if(!r||!r.models.length)return 0;openModel(r.models[0].id);return 1}
+ if(!vw)return 0;
+ switch(c){
+  case'zoomin':zoomTo(V.z*1.25);return 1;
+  case'zoomout':zoomTo(V.z/1.25);return 1;
+  case'zoom1':zoomTo(1);return 1;
+  case'save':doSave();return 1;
+  case'copy':doCopy();return 1;
+  case'share':doShare();return 1}
+ return 0};
 
 // ---------- 시작 ----------
 function start(){
