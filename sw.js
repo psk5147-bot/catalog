@@ -1,5 +1,5 @@
 // 카달로그 앱 서비스 워커. 저장하는 것은 화면 파일과 암호화된 자료뿐이다(열쇠·주소는 저장하지 않는다).
-const VER='9ed9a4d622',SHELL='cat-shell-v1',DATA='cat-data-v1',MAX=700;
+const VER='cdb761f4da',SHELL='cat-shell-v1',DATA='cat-data-v1',MAX=700;
 const SCOPE=new URL(self.registration.scope).pathname,DREPO=new RegExp('^'+SCOPE.replace(/\/$/,'')+'-d\\d+/d/');   // 자료 묶음 저장소(/catalog-d1/d/...)
 // 깔릴 때 화면 파일과 글꼴을 미리 저장한다(처음 한 번 연 직후에 인터넷이 끊겨도 앱이 뜨게). 저장 이름은 아래 netFirst 가 찾는 것과 같다. 못 받아도 설치는 된다
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{try{const c=await caches.open(SHELL);await Promise.all(['','GmarketSansBold.woff2'].map(async f=>{const key=location.origin+SCOPE+f,r=await fetch(key,{cache:'no-cache'});if(r.ok)await c.put(key,r)}))}catch(x){}})())});
